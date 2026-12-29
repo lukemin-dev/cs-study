@@ -32,21 +32,34 @@ Thread B가 먼저 실행되면 오류
 
 ```java
 synchronized void send(Message message) throws IOException {
-    MessageCodec.write(socket.getOutputStream(), message);
+    sendStartedAt = System.nanoTime();
+    try {
+        MessageCodec.write(socket.getOutputStream(), message);
+    } finally {
+        sendStartedAt = 0;
+    }
 }
 ```
 
 `multichat-java`에서 `send()`를 동기화한 이유는 같은 클라이언트 소켓에 여러 스레드가 동시에 바이트를 쓰면 메시지가 섞일 수 있기 때문입니다.
+
+대신 상대가 메시지를 읽지 않으면 `send()`가 락을 쥔 채로 멈춥니다. 그러면 그 사람에게 보내려는 다른 스레드도 기다리게 되어 채팅 전체가 멈춥니다. 그래서 1초마다 다른 스레드가 `sendStartedAt`을 보고, 5초 넘게 걸린 연결을 닫습니다. 이 검사는 락을 기다리면 안 되므로 `synchronized`를 붙이지 않았습니다.
 
 ## ConcurrentHashMap
 
 접속자 목록은 여러 스레드가 동시에 접근합니다.
 
 ```java
-private final Set<ClientSession> sessions = ConcurrentHashMap.newKeySet();
+private final Map<String, ClientSession> sessions = new ConcurrentHashMap<>();
 ```
 
-일반 `HashSet`은 동시 접근에 안전하지 않습니다. 그래서 동시성에 안전한 자료구조를 사용했습니다.
+일반 `HashMap`은 동시 접근에 안전하지 않습니다. 그래서 동시성에 안전한 자료구조를 사용했습니다.
+
+닉네임을 등록할 때는 `putIfAbsent()`를 씁니다. 이미 있는지 확인하는 일과 넣는 일이 나뉘지 않아서, 두 사람이 동시에 들어와도 같은 닉네임을 받지 않습니다.
+
+```java
+return sessions.putIfAbsent(session.nickname(), session) == null;
+```
 
 ## volatile
 
@@ -55,6 +68,7 @@ private final Set<ClientSession> sessions = ConcurrentHashMap.newKeySet();
 ```java
 private volatile String nickname = "anonymous";
 private volatile boolean registered;
+private volatile long sendStartedAt;
 ```
 
 단, `volatile`은 복합 연산을 원자적으로 만들어주지는 않습니다.
@@ -71,12 +85,12 @@ count++ 같은 연산
 
 ```text
 1. sessions
-   -> ConcurrentHashMap.newKeySet()
+   -> ConcurrentHashMap, putIfAbsent()
 
 2. send()
    -> synchronized
 
-3. nickname, registered
+3. nickname, registered, sendStartedAt
    -> volatile
 ```
 
@@ -84,7 +98,7 @@ count++ 같은 연산
 
 ## 30초 면접 답변
 
-동기화는 여러 스레드가 공유 자원에 동시에 접근할 때 데이터가 깨지지 않도록 접근 순서를 제어하는 것입니다. 제 `multichat-java` 프로젝트에서는 접속자 목록을 여러 세션 스레드가 동시에 접근하기 때문에 `ConcurrentHashMap.newKeySet()`을 사용했습니다. 또한 같은 소켓에 여러 메시지가 동시에 쓰이면 바이트가 섞일 수 있어 `send()` 메서드에 `synchronized`를 적용했습니다.
+동기화는 여러 스레드가 공유 자원에 동시에 접근할 때 데이터가 깨지지 않도록 접근 순서를 제어하는 것입니다. 제 `multichat-java` 프로젝트에서는 접속자 목록을 여러 세션 스레드가 동시에 접근하기 때문에 `ConcurrentHashMap`을 사용했습니다. 또한 같은 소켓에 여러 메시지가 동시에 쓰이면 바이트가 섞일 수 있어 `send()` 메서드에 `synchronized`를 적용했습니다.
 
 ## 꼬리질문 대비
 

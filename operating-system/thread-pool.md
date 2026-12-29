@@ -23,15 +23,15 @@ Thread Pool
 Java에서는 `ExecutorService`로 Thread Pool을 다룰 수 있습니다.
 
 ```java
-ExecutorService clientPool = Executors.newCachedThreadPool();
+ExecutorService clientPool = Executors.newCachedThreadPool(threads);
 clientPool.submit(new ClientSession(this, socket));
 ```
 
-`submit()`은 실행할 작업을 Thread Pool에 맡깁니다.
+`submit()`은 실행할 작업을 Thread Pool에 맡깁니다. `threads`는 스레드를 만드는 `ThreadFactory`이고, 평소에는 Java 기본값을 씁니다.
 
 ## Cached Thread Pool
 
-`Executors.newCachedThreadPool()`은 필요할 때 스레드를 만들고, 사용하지 않는 스레드는 일정 시간 뒤 정리합니다.
+Cached Thread Pool은 필요할 때 스레드를 만들고, 사용하지 않는 스레드는 일정 시간 뒤 정리합니다.
 
 장점:
 
@@ -70,10 +70,10 @@ client 3 -> ClientSession 3 -> Thread Pool
 최대 접속자 수 제한
 고정 크기 Thread Pool
 대기 큐 크기 제한
-idle timeout 설정
-서버 종료 시 graceful shutdown
 Java NIO 기반 비동기 처리
 ```
+
+연결이 끊긴 채 남는 문제는 고쳤습니다. 클라이언트가 10초마다 빈 메시지를 보내고, 서버는 30초 동안 아무것도 오지 않으면 연결을 끊습니다. 스레드를 더 만들 수 없을 때는 새로 온 한 명만 돌려보내고 서버는 계속 돕니다.
 
 ## 30초 면접 답변
 

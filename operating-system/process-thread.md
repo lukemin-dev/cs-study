@@ -35,7 +35,7 @@
 
 스레드는 같은 메모리를 공유하기 때문에 동시에 같은 데이터를 수정하면 문제가 생길 수 있습니다.
 
-`multichat-java`에서는 접속자 목록인 `sessions`를 여러 스레드가 접근합니다. 그래서 일반 `HashSet`이 아니라 `ConcurrentHashMap.newKeySet()`을 사용했습니다.
+`multichat-java`에서는 접속자 목록인 `sessions`를 여러 스레드가 접근합니다. 그래서 일반 `HashMap`이 아니라 `ConcurrentHashMap`을 사용했습니다.
 
 ## 30초 면접 답변
 
