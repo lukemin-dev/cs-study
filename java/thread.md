@@ -34,7 +34,7 @@ final class ClientSession implements Runnable
 
 ## 왜 Thread Pool인가
 
-클라이언트가 접속할 때마다 무제한으로 `new Thread()`를 만들면 관리가 어렵고 리소스 부담이 커질 수 있습니다.
+클라이언트가 접속할 때마다 직접 `new Thread()`를 만들면 끝난 스레드를 다시 쓰지 못하고, 서버를 끌 때 하나씩 챙겨야 합니다.
 
 `ExecutorService`를 사용하면 작업 제출과 스레드 관리를 분리할 수 있습니다.
 
@@ -58,14 +58,15 @@ synchronized void send(Message message) throws IOException
 
 ## volatile
 
-`nickname`, `registered`는 `volatile`로 선언되어 있습니다.
+`nickname`, `registered`, `sendStartedAt`은 `volatile`로 선언되어 있습니다.
 
 ```java
 private volatile String nickname = "anonymous";
 private volatile boolean registered;
+private volatile long sendStartedAt;
 ```
 
-여러 스레드가 값을 볼 가능성이 있는 상태에서 최신 값을 읽도록 의도를 드러냅니다.
+`sendStartedAt`은 보내는 스레드가 쓰고, 오래 걸리는 전송을 찾는 다른 스레드가 읽습니다. `volatile`이 없으면 다른 스레드가 바뀐 값을 보지 못할 수 있습니다.
 
 ## 30초 면접 답변
 

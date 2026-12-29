@@ -21,7 +21,7 @@ Map   key-value 저장소
 | 구분 | 특징 | 대표 구현체 | 예시 |
 | --- | --- | --- | --- |
 | List | 순서 있음, 중복 허용 | ArrayList, LinkedList | 질문 목록 |
-| Set | 중복 없음 | HashSet, TreeSet | 접속자 집합 |
+| Set | 중복 없음 | HashSet, TreeSet | 이미 처리한 파일 이름 |
 | Map | key-value | HashMap, TreeMap, ConcurrentHashMap | id로 객체 찾기 |
 
 ## List
@@ -58,18 +58,19 @@ DB에서 id로 질문을 찾는 것과 비슷하게, 메모리에서도 key를 �
 
 ### multichat-java
 
-접속자 목록은 `Set<ClientSession>`으로 관리합니다.
+접속자 목록은 닉네임을 key로 하는 Map으로 관리합니다.
 
 ```java
-private final Set<ClientSession> sessions = ConcurrentHashMap.newKeySet();
+private final Map<String, ClientSession> sessions = new ConcurrentHashMap<>();
 ```
 
-여기서 일반 `HashSet`이 아니라 `ConcurrentHashMap.newKeySet()`을 사용한 이유는 여러 클라이언트 세션 스레드가 동시에 접속자 목록에 접근하기 때문입니다.
+일반 `HashMap`이 아니라 `ConcurrentHashMap`을 쓴 이유는 여러 클라이언트 세션 스레드가 동시에 접속자 목록에 접근하기 때문입니다. 처음에는 Set을 썼는데, 같은 닉네임을 막고 귓속말 받을 사람을 찾으려고 Map으로 바꿨습니다.
 
 ```text
-클라이언트 입장 -> sessions.add()
+클라이언트 입장 -> sessions.putIfAbsent()
 클라이언트 퇴장 -> sessions.remove()
-메시지 전송 -> sessions 순회
+메시지 전송 -> sessions.values() 순회
+귓속말 -> sessions.get(닉네임)
 ```
 
 ### backend-interview-tracker
@@ -88,7 +89,7 @@ courseByName Map
 
 ## 30초 면접 답변
 
-Java Collection은 여러 데이터를 저장하고 다루기 위한 표준 자료구조입니다. 순서가 필요하면 List, 중복을 막고 싶으면 Set, key로 값을 찾고 싶으면 Map을 사용합니다. 제 `multichat-java` 프로젝트에서는 접속자 목록에 중복이 필요 없고 여러 스레드가 동시에 접근하기 때문에 `ConcurrentHashMap.newKeySet()` 기반 Set을 사용했습니다.
+Java Collection은 여러 데이터를 저장하고 다루기 위한 표준 자료구조입니다. 순서가 필요하면 List, 중복을 막고 싶으면 Set, key로 값을 찾고 싶으면 Map을 사용합니다. 제 `multichat-java` 프로젝트에서는 접속자를 닉네임으로 찾아야 하고 여러 스레드가 동시에 접근하기 때문에 `ConcurrentHashMap`을 사용했습니다.
 
 ## 꼬리질문 대비
 
