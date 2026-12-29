@@ -84,21 +84,22 @@ InputStream에서 바이트 읽기
 `multichat-java`의 서버는 `ChatServer`에서 포트를 엽니다.
 
 ```java
-try (ServerSocket serverSocket = new ServerSocket(port)) {
-    Socket socket = serverSocket.accept();
-    clientPool.submit(new ClientSession(this, socket));
-}
+this.serverSocket = new ServerSocket(port);
+
+// 서버가 켜져 있는 동안 반복
+Socket socket = serverSocket.accept();
+clientPool.submit(new ClientSession(this, socket));
 ```
 
 클라이언트는 `ChatClient`에서 서버에 접속합니다.
 
 ```java
 try (Socket socket = new Socket(host, port)) {
-    MessageCodec.write(socket.getOutputStream(), new Message(...));
+    send(socket, new Message(MessageType.JOIN, nickname, ""));
 }
 ```
 
-접속이 만들어진 뒤에는 `ClientSession`이 해당 Socket을 맡아 계속 메시지를 읽습니다.
+`send()`는 `MessageCodec.write()`를 부릅니다. 접속이 만들어진 뒤에는 `ClientSession`이 해당 Socket을 맡아 계속 메시지를 읽습니다.
 
 ## 포트와 localhost
 
