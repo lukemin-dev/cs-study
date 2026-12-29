@@ -15,7 +15,7 @@ Java Socket API와 Thread Pool을 사용한 터미널 기반 멀티 채팅 서�
 | TCP | `Socket`, `ServerSocket` | 채팅은 메시지 신뢰성이 중요해서 TCP를 사용했다. |
 | 메시지 프레이밍 | `MessageCodec` | TCP는 스트림 기반이라 length-prefix로 메시지 경계를 직접 구분했다. |
 | 프로세스/스레드 | `ExecutorService`, `ClientSession` | 여러 클라이언트를 동시에 처리하기 위해 세션별 작업을 Thread Pool에서 실행했다. |
-| 동시성 자료구조 | `ConcurrentHashMap.newKeySet()` | 접속자 목록은 여러 스레드가 접근하므로 thread-safe한 Set을 사용했다. |
+| 동시성 자료구조 | `ConcurrentHashMap`, `putIfAbsent()` | 접속자 목록은 여러 스레드가 접근하므로 thread-safe한 Map을 사용했고, 같은 닉네임을 막았다. |
 | 시간복잡도 | `broadcast()` | 접속자 n명에게 전송하므로 브로드캐스트는 O(n)이다. |
 | 객체지향 | `ChatServer`, `ClientSession`, `MessageCodec` | 서버 관리, 세션 처리, 프로토콜 변환 책임을 분리했다. |
 
@@ -24,13 +24,13 @@ Java Socket API와 Thread Pool을 사용한 터미널 기반 멀티 채팅 서�
 - TCP와 UDP 중 왜 TCP를 선택했나요?
 - TCP가 메시지 경계를 보장하지 않는다는 말은 무슨 뜻인가요?
 - 클라이언트마다 스레드를 쓰면 어떤 장단점이 있나요?
-- 접속자 목록에 일반 `HashSet`을 쓰면 어떤 문제가 생길 수 있나요?
+- 접속자 목록에 일반 `HashMap`을 쓰면 어떤 문제가 생길 수 있나요?
 
 ## 2. backend-interview-tracker
 
 ### 프로젝트 요약
 
-Spring Boot 기반 백엔드 면접 질문 관리 REST API입니다. 질문 CRUD, 검색/필터/정렬, JPA, H2, 예외 처리, 테스트가 포함되어 있습니다.
+Spring Boot 기반 백엔드 면접 질문 관리 REST API입니다. 질문 CRUD, 검색/필터/정렬, JPA, H2와 MySQL, 예외 처리, 테스트가 포함되어 있습니다.
 
 ### 연결되는 CS/백엔드 지식
 
@@ -107,7 +107,7 @@ Google Search Console 형태의 페이지 성과 데이터를 분석해 SEO 개�
 
 | CS 주제 | 코드에서 보이는 지점 | 면접에서 말할 포인트 |
 | --- | --- | --- |
-| 파일시스템 | `Path`, `iterdir()`, `shutil.move()` | 폴더를 순회하고 파일 이동을 수행했다. |
+| 파일시스템 | `Path`, `iterdir()`, `rename()` | 폴더를 순회하고 파일 이동을 수행했다. |
 | dry-run | `dry_run=True` | 실제 파일 이동 전에 계획을 먼저 보여줘 위험을 줄였다. |
 | 충돌 처리 | `get_unique_name()` | 같은 이름의 파일이 있으면 `_1`, `_2` 접미사를 붙였다. |
 | 자료구조 | `CATEGORIES` dict | 확장자와 카테고리 매핑을 설정 데이터로 분리했다. |
@@ -188,64 +188,3 @@ CodeTree 문제 풀이를 날짜별로 저장한 알고리즘/기초 문법 연�
 
 - 알고리즘 문제를 풀 때 시간복잡도는 어떻게 확인하나요?
 - Python과 C++에서 정수 나눗셈/출력 방식은 어떻게 다른가요?
-- 단순 풀이 저장소를 포트폴리오에서 어떻게 설명할 수 있나요?
-
-## 9. 2-
-
-### 프로젝트 요약
-
-초기 CodeTree 풀이가 일부 들어 있는 작은 저장소입니다. 현재는 프로젝트보다는 학습 기록에 가깝습니다.
-
-### 연결되는 CS 지식
-
-| CS 주제 | 코드에서 보이는 지점 | 면접에서 말할 포인트 |
-| --- | --- | --- |
-| 입출력 | `print-two-lines.py` | 가장 기본적인 출력 문법을 연습했다. |
-| 학습 기록 관리 | 날짜별 폴더 | 문제 풀이를 날짜별로 쌓기 시작한 흔적이다. |
-| 저장소 정리 | README 부족 | `codetree`와 합치거나 archive 처리하는 것이 좋아 보인다. |
-
-### 대표 면접 질문
-
-- 이 저장소는 포트폴리오에서 강조할 프로젝트인가요?
-- 학습 기록 저장소와 프로젝트 저장소는 어떻게 구분하나요?
-
-## 우선순위
-
-면접에서 강조할 우선순위는 아래처럼 잡는 것이 좋습니다.
-
-```text
-1. backend-interview-tracker
-   REST API, Spring Boot, JPA, Transaction, Exception Handling, Test
-
-2. multichat-java
-   TCP, Socket, Thread, Protocol, Concurrent Collection
-
-3. seo-automation-system
-   Python Automation, Data Pipeline, File I/O, API Credential Handling
-
-4. file-organizer-agent
-   File System, Dry-run, Logging, Collision Handling, Test
-
-5. gyumin-archive
-   Next.js, Routing, Content Pipeline, Deployment
-
-6. 2025-fall-planner
-   GitHub Automation, Config Validation, Actions
-
-7. codetree / 2-
-   Algorithm Practice, Language Fundamentals
-```
-
-## 다음에 보강할 CS 문서
-
-이 프로젝트 맵을 기준으로 다음 문서를 추가하면 좋습니다.
-
-```text
-network/rest-api.md
-database/orm-jpa.md
-operating-system/filesystem.md
-software-engineering/layered-architecture.md
-software-engineering/dry-run-idempotency.md
-software-engineering/validation-error-handling.md
-```
-

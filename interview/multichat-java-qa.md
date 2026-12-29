@@ -71,7 +71,7 @@ clientPool.submit(new ClientSession(this, socket));
 
 ## 8. 현재 Thread Pool 구조의 한계는 무엇인가요?
 
-현재는 `newCachedThreadPool()`을 사용합니다. 학습용으로는 단순하지만, 접속자가 매우 많아지면 스레드 수가 많이 늘어날 수 있습니다.
+현재는 Cached Thread Pool을 사용합니다. 학습용으로는 단순하지만, 접속자가 매우 많아지면 스레드 수가 많이 늘어날 수 있습니다.
 
 실무적으로 개선한다면 아래를 고려할 수 있습니다.
 
@@ -79,7 +79,6 @@ clientPool.submit(new ClientSession(this, socket));
 고정 크기 Thread Pool
 최대 접속자 수 제한
 대기 큐 제한
-graceful shutdown
 Java NIO 기반 비동기 처리
 ```
 
@@ -88,10 +87,10 @@ Java NIO 기반 비동기 처리
 접속자가 들어오면 `register()`, 나가면 `unregister()`로 `sessions`에 추가/삭제합니다.
 
 ```java
-private final Set<ClientSession> sessions = ConcurrentHashMap.newKeySet();
+private final Map<String, ClientSession> sessions = new ConcurrentHashMap<>();
 ```
 
-여러 클라이언트 세션 스레드가 동시에 접근할 수 있으므로 일반 `HashSet` 대신 동시성에 안전한 Set을 사용했습니다.
+key는 닉네임입니다. 여러 클라이언트 세션 스레드가 동시에 접근할 수 있으므로 일반 `HashMap` 대신 동시성에 안전한 Map을 사용했습니다. 등록할 때 `putIfAbsent()`를 써서, 같은 닉네임이 이미 있으면 접속을 거절합니다.
 
 ## 10. broadcast는 어떤 방식으로 동작하나요?
 
@@ -108,6 +107,8 @@ private final Set<ClientSession> sessions = ConcurrentHashMap.newKeySet();
 ## 11. send()에 synchronized를 붙인 이유는 무엇인가요?
 
 같은 클라이언트 Socket에 여러 스레드가 동시에 메시지를 쓰면 바이트가 섞일 수 있습니다. 그래서 한 세션에 대한 전송은 한 번에 하나만 실행되도록 `send()`를 `synchronized`로 만들었습니다.
+
+이렇게 하면 상대가 메시지를 읽지 않을 때 `send()`가 멈추고, 그 사람에게 보내려는 다른 스레드도 함께 기다립니다. 그래서 5초 넘게 걸린 전송은 다른 스레드가 찾아서 연결을 닫습니다.
 
 ## 12. `/users` 명령어는 어떻게 동작하나요?
 
@@ -131,16 +132,15 @@ private final Set<ClientSession> sessions = ConcurrentHashMap.newKeySet();
 ```text
 인증 없음
 채팅방 분리 없음
-귓속말 없음
 메시지 저장 없음
 접속자 수 제한 없음
-서버 graceful shutdown 부족
+암호화 없음
 NIO 기반 확장성 부족
 ```
 
 ## 15. 다음에 개선한다면 무엇을 하겠나요?
 
-먼저 중복 닉네임 방지와 `/whisper` 기능을 추가해 명령어 처리 구조를 개선하고 싶습니다. 그 다음 채팅 로그 저장을 추가하면서 DB 트랜잭션과 인덱스까지 연결할 수 있습니다. 규모를 키운다면 fixed thread pool이나 Java NIO 기반 구조로 바꾸는 것도 검토할 수 있습니다.
+중복 닉네임 방지와 `/whisper`는 이미 넣었습니다. 다음에는 채팅 로그 저장을 추가하면서 DB 트랜잭션과 인덱스까지 연결할 수 있습니다. 규모를 키운다면 fixed thread pool이나 Java NIO 기반 구조로 바꾸는 것도 검토할 수 있습니다.
 
 ## 16. 면접에서 강조할 포인트
 
@@ -148,12 +148,12 @@ NIO 기반 확장성 부족
 1. TCP Socket 기반 서버/클라이언트 구현
 2. TCP 메시지 경계 문제를 length-prefix로 해결
 3. Thread Pool을 통한 다중 클라이언트 처리
-4. ConcurrentHashMap.newKeySet()을 통한 접속자 목록 관리
+4. ConcurrentHashMap과 putIfAbsent()로 접속자 목록 관리, 중복 닉네임 방지
 5. synchronized send()로 소켓 쓰기 충돌 방지
 6. Message/MessageCodec/MessageType으로 프로토콜 책임 분리
-7. /users 명령어 확장 경험
+7. /users, /whisper 명령어 확장 경험
 ```
 
 ## 17. 1분 답변
 
-`multichat-java`는 Java Socket과 Thread Pool을 사용해 여러 클라이언트가 동시에 접속할 수 있는 터미널 기반 채팅 서버입니다. 채팅 메시지는 누락되거나 순서가 바뀌면 안 되기 때문에 TCP를 사용했습니다. 다만 TCP는 스트림 기반이라 메시지 경계를 보장하지 않기 때문에, 각 메시지 앞에 payload 길이 4바이트를 붙이는 length-prefix 프로토콜을 구현했습니다. 서버는 `ServerSocket`으로 접속을 받고, 각 연결은 `ClientSession`으로 분리해 `ExecutorService`에서 실행합니다. 접속자 목록은 여러 스레드가 접근하므로 `ConcurrentHashMap.newKeySet()`으로 관리했고, 같은 소켓에 동시에 쓰는 문제를 막기 위해 `send()`를 동기화했습니다. 지금 개선한다면 중복 닉네임 방지, 귓속말, 채팅방 분리, NIO 기반 확장성을 추가로 고려하고 싶습니다.
+`multichat-java`는 Java Socket과 Thread Pool을 사용해 여러 클라이언트가 동시에 접속할 수 있는 터미널 기반 채팅 서버입니다. 채팅 메시지는 누락되거나 순서가 바뀌면 안 되기 때문에 TCP를 사용했습니다. 다만 TCP는 스트림 기반이라 메시지 경계를 보장하지 않기 때문에, 각 메시지 앞에 payload 길이 4바이트를 붙이는 length-prefix 프로토콜을 구현했습니다. 서버는 `ServerSocket`으로 접속을 받고, 각 연결은 `ClientSession`으로 분리해 `ExecutorService`에서 실행합니다. 접속자 목록은 여러 스레드가 접근하므로 `ConcurrentHashMap`으로 관리했고, 같은 소켓에 동시에 쓰는 문제를 막기 위해 `send()`를 동기화했습니다. 지금 개선한다면 채팅방 분리, 메시지 저장, NIO 기반 확장성을 추가로 고려하고 싶습니다.

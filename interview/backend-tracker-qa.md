@@ -64,6 +64,9 @@ status가 있으면 status 필터
 ResourceNotFoundException -> 404
 MethodArgumentNotValidException -> 400
 HttpMessageNotReadableException -> 400
+MethodArgumentTypeMismatchException -> 400
+HttpRequestMethodNotSupportedException -> 405
+HttpMediaTypeNotSupportedException -> 415
 예상하지 못한 Exception -> 500
 ```
 
@@ -75,7 +78,7 @@ HttpMessageNotReadableException -> 400
 
 ## 10. H2 In-memory DB를 사용한 이유는 무엇인가요?
 
-학습용 프로젝트에서 빠르게 실행하고 테스트하기 위해 사용했습니다. 별도 DB 설치 없이 API와 JPA 흐름을 검증할 수 있습니다. 다만 실제 운영 환경이라면 MySQL이나 PostgreSQL 같은 외부 DB를 사용하고, Docker Compose로 로컬 환경을 구성하는 방향이 좋습니다.
+학습용 프로젝트에서 빠르게 실행하고 테스트하기 위해 사용했습니다. 별도 DB 설치 없이 API와 JPA 흐름을 검증할 수 있습니다. 데이터를 남기고 싶을 때는 Docker Compose로 MySQL과 함께 켭니다.
 
 ## 11. 테스트는 어떤 의미가 있나요?
 
@@ -83,11 +86,11 @@ HttpMessageNotReadableException -> 400
 
 ## 12. 이 프로젝트의 한계는 무엇인가요?
 
-현재는 H2 In-memory DB를 사용하므로 서버를 재시작하면 데이터가 사라집니다. 인증/인가도 없어서 실제 서비스로 쓰기에는 부족합니다. 또한 검색은 JPQL 기반 단순 검색이라 데이터가 많아지면 인덱스나 전문 검색을 고민해야 합니다.
+기본 설정은 H2 In-memory DB라서 서버를 재시작하면 데이터가 사라집니다. Docker Compose로 켜면 MySQL에 남습니다. 인증/인가가 없어서 실제 서비스로 쓰기에는 부족합니다. 또한 검색은 JPQL 기반 단순 검색이라 데이터가 많아지면 인덱스나 전문 검색을 고민해야 합니다.
 
 ## 13. 다음에 개선한다면 무엇을 하겠나요?
 
-우선 MySQL과 Docker Compose를 적용해 실제 운영에 가까운 DB 환경을 만들고 싶습니다. 그 다음 Spring Security와 JWT를 추가해 사용자별 질문 관리가 가능하게 만들 수 있습니다. 검색이 복잡해지면 QueryDSL이나 full-text search도 검토할 수 있습니다.
+MySQL과 Docker Compose는 이미 적용했습니다. 다음에는 Spring Security와 JWT를 추가해 사용자별 질문 관리가 가능하게 만들 수 있습니다. 검색이 복잡해지면 QueryDSL이나 full-text search도 검토할 수 있습니다.
 
 ## 14. 면접에서 강조할 포인트
 
@@ -103,4 +106,4 @@ HttpMessageNotReadableException -> 400
 
 ## 15. 1분 답변
 
-`backend-interview-tracker`는 백엔드 면접 질문을 저장하고 검색할 수 있는 Spring Boot REST API 서버입니다. 질문을 리소스로 보고 CRUD API를 설계했고, Controller-Service-Repository 구조로 요청 처리, 비즈니스 로직, 데이터 접근 책임을 분리했습니다. JPA를 사용해 `Question` 엔티티를 DB와 매핑했고, 생성/수정/삭제에는 `@Transactional`을 적용했습니다. 또한 `GlobalExceptionHandler`와 `ApiResponse`로 오류 응답 형식을 통일했고, 검색/필터/정렬은 `Pageable`과 JPQL을 이용해 구현했습니다. 지금 다시 개선한다면 MySQL, Docker Compose, Spring Security/JWT를 추가해 더 실제 서비스에 가까운 구조로 확장하고 싶습니다.
+`backend-interview-tracker`는 백엔드 면접 질문을 저장하고 검색할 수 있는 Spring Boot REST API 서버입니다. 질문을 리소스로 보고 CRUD API를 설계했고, Controller-Service-Repository 구조로 요청 처리, 비즈니스 로직, 데이터 접근 책임을 분리했습니다. JPA를 사용해 `Question` 엔티티를 DB와 매핑했고, 생성/수정/삭제에는 `@Transactional`을 적용했습니다. 또한 `GlobalExceptionHandler`와 `ApiResponse`로 오류 응답 형식을 통일했고, 검색/필터/정렬은 `Pageable`과 JPQL을 이용해 구현했습니다. 지금 다시 개선한다면 Spring Security/JWT를 추가해 더 실제 서비스에 가까운 구조로 확장하고 싶습니다.
