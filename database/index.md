@@ -51,11 +51,13 @@ size
 sort
 ```
 
-현재는 H2 In-memory DB와 JPQL 검색을 사용합니다.
+현재는 JPQL로 검색합니다. DB는 기본이 H2 In-memory이고, Docker Compose로 켜면 MySQL을 씁니다.
 
 ```java
 @Query("SELECT q FROM Question q WHERE " +
-       "(:keyword IS NULL OR q.title LIKE %:keyword% OR q.answer LIKE %:keyword%) " +
+       "(:keyword IS NULL " +
+       "OR LOCATE(LOWER(:keyword), LOWER(q.title)) > 0 " +
+       "OR LOCATE(LOWER(:keyword), LOWER(q.answer)) > 0) " +
        "AND (:category IS NULL OR q.category = :category) " +
        "AND (:status IS NULL OR q.status = :status)")
 Page<Question> searchQuestions(...)
@@ -70,7 +72,7 @@ createdAt
 updatedAt
 ```
 
-다만 `LIKE %keyword%` 검색은 일반 B-Tree 인덱스를 잘 활용하기 어렵습니다. 제목이나 답변 전문 검색을 제대로 하려면 DB의 full-text search나 별도 검색 엔진을 검토할 수 있습니다.
+다만 제목이나 답변 중간에 있는 글자를 찾는 검색은 일반 B-Tree 인덱스를 잘 활용하기 어렵습니다. `LIKE %keyword%`도 `LOCATE()`도 마찬가지입니다. 제목이나 답변 전문 검색을 제대로 하려면 DB의 full-text search나 별도 검색 엔진을 검토할 수 있습니다.
 
 ## 인덱스 후보 판단 기준
 
